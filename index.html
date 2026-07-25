@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Честный калькулятор мебели ClearPrice для ВК</title>
+  
+  <!-- Загрузка VK Bridge с надёжного CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@vkontakte/vk-bridge@2.8.2/dist/browser.min.js"></script>
+  
+  <style>
+    :root {
+      --vk-bg: #ebedf0;
+      --vk-card: #ffffff;
+      --vk-text: #000000;
+      --vk-accent: #2787f5;
+      --vk-accent-hover: #2275d7;
+      --vk-border: #e1e3e6;
+      --vk-subtext: #818c99;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Roboto', 'Open Sans', 'Helvetica Neue', sans-serif;
+    }
+
+    body {
+      background-color: var(--vk-bg);
+      color: var(--vk-text);
+      padding: 12px;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .calc-card {
+      background: var(--vk-card);
+      border-radius: 12px;
+      padding: 16px;
+      max-width: 500px;
+      margin: 0 auto;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    .calc-header {
+      text-align: center;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--vk-border);
+    }
+
+    .calc-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #2c2d2e;
+    }
+
+    .calc-subtitle {
+      font-size: 12px;
+      color: var(--vk-subtext);
+      margin-top: 4px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-label {
+      font-weight: 600;
+      font-size: 13px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .form-label span.val {
+      color: var(--vk-accent);
+      font-weight: 700;
+    }
+
+    select, input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--vk-border);
+      border-radius: 8px;
+      font-size: 14px;
+      background: #f7f8fa;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    select:focus, input[type="text"]:focus {
+      border-color: var(--vk-accent);
+      background: #fff;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--vk-accent);
+      margin-top: 6px;
+    }
+
+    .radio-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .radio-btn {
+      display: flex;
+      align-items: center;
+      padding: 8px 12px;
+      border: 1px solid var(--vk-border);
+      border-radius: 8px;
+      cursor: pointer;
+      background: #f7f8fa;
+      transition: all 0.2s;
+    }
+
+    .radio-btn.active {
+      border-color: var(--vk-accent);
+      background: #edf6ff;
+    }
+
+    .radio-btn input {
+      margin-right: 8px;
+      accent-color: var(--vk-accent);
+    }
+
+    .cost-summary {
+      background: #f0f7ff;
+      border: 1px solid #cce4ff;
+      border-radius: 10px;
+      padding: 12px;
+      margin: 16px 0;
+    }
+
+    .total-price {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--vk-accent);
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .details-toggle {
+      text-align: center;
+      font-size: 12px;
+      color: var(--vk-subtext);
+      cursor: pointer;
+      text-decoration: underline;
+      margin-bottom: 8px;
+    }
+
+    .details-breakdown {
+      display: none;
+      font-size: 11px;
+      color: #5d6568;
+      border-top: 1px dashed #bcdcff;
+      padding-top: 8px;
+      margin-top: 8px;
+    }
+
+    .details-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 3px;
+    }
+
+    .btn-vk {
+      width: 100%;
+      background-color: var(--vk-accent);
+      color: #fff;
+      border: none;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color 0.2s;
+    }
+
+    .btn-vk:hover {
+      background-color: var(--vk-accent-hover);
+    }
+
+    .btn-vk svg {
+      width: 18px;
+      height: 18px;
+      fill: currentColor;
+    }
+  </style>
+</head>
+<body>
+
+<div class="calc-card">
+  <div class="calc-header">
+    <div class="calc-title">Честный калькулятор ClearPrice</div>
+    <div class="calc-subtitle">Прозрачный расчёт мебели под ваш бюджет</div>
+  </div>
+
+  <!-- Тип мебели -->
+  <div class="form-group">
+    <label class="form-label">Тип мебели</label>
+    <select id="vk-furniture-type">
+      <option value="135000" data-name="Кухня">Кухня</option>
+      <option value="106811" data-name="Шкаф-купе" selected>Шкаф-купе / Гардеробная</option>
+      <option value="75000" data-name="Прихожая / Комод">Прихожая / Комод</option>
+      <option value="90000" data-name="Детская / Студия">Детская / Студия</option>
+    </select>
+  </div>
+
+  <!-- Габариты -->
+  <div class="form-group">
+    <label class="form-label">Длина: <span class="val" id="vk-size-val">2.50 м</span></label>
+    <input type="range" id="vk-size-range" min="1.00" max="7.00" step="0.05" value="2.50">
+  </div>
+
+  <div class="form-group">
+    <label class="form-label">Высота: <span class="val" id="vk-height-val">2.40 м</span></label>
+    <input type="range" id="vk-height-range" min="1.00" max="3.20" step="0.05" value="2.40">
+  </div>
+
+  <div class="form-group">
+    <label class="form-label">Глубина: <span class="val" id="vk-depth-val">0.65 м</span></label>
+    <input type="range" id="vk-depth-range" min="0.30" max="1.20" step="0.05" value="0.65">
+  </div>
+
+  <!-- Фурнитура -->
+  <div class="form-group">
+    <label class="form-label">Категория материалов и фурнитуры</label>
+    <div class="radio-group">
+      <label class="radio-btn active">
+        <input type="radio" name="vk-fit" value="1.0" data-name="Базовый (Боярд / Стандарт)" checked>
+        Базовый (Боярд / Стандарт)
+      </label>
+      <label class="radio-btn">
+        <input type="radio" name="vk-fit" value="1.25" data-name="Комфорт (DTC / GTV)">
+        Комфорт (DTC / GTV)
+      </label>
+      <label class="radio-btn">
+        <input type="radio" name="vk-fit" value="1.6" data-name="Премиум (Blum / Hettich)">
+        Премиум (Blum / Hettich)
+      </label>
+    </div>
+  </div>
+
+  <!-- Итоговая смета -->
+  <div class="cost-summary">
+    <div class="total-price" id="vk-total-price">108 860 ₽</div>
+    <div class="details-toggle" id="vk-toggle-btn">Показать честную детализацию ▼</div>
+    
+    <div class="details-breakdown" id="vk-details">
+      <div class="details-row"><span>Производство (СП):</span><span id="vk-sp">60 000 ₽</span></div>
+      <div class="details-row"><span>Менеджмент (+3%):</span><span id="vk-mng">1 800 ₽</span></div>
+      <div class="details-row"><span>Дизайн-проект (+10%):</span><span id="vk-des">6 000 ₽</span></div>
+      <div class="details-row"><span>Конструктор (+10%):</span><span id="vk-cnstr">6 000 ₽</span></div>
+      <div class="details-row"><span>Монтаж и уборка (+10%):</span><span id="vk-mnt">6 000 ₽</span></div>
+      <div class="details-row"><span>Доставка и сервис (+10%):</span><span id="vk-srv">6 000 ₽</span></div>
+      <div class="details-row"><span>Налоги УСН (+6%):</span><span id="vk-tax">5 148 ₽</span></div>
+    </div>
+  </div>
+
+  <!-- Отправка в ВК -->
+  <button class="btn-vk" onclick="sendToVKGroup()">
+    <svg viewBox="0 0 24 24">
+      <path d="M15.684 0H8.316C3.592 0 0 3.592 0 8.316v7.368C0 20.408 3.592 24 8.316 24h7.368C20.408 24 24 20.408 24 15.684V8.316C24 3.592 20.408 0 15.684 0zm3.692 17.123h-1.644c-.62 0-.812-.494-1.928-1.611-1.104-1.082-1.593-1.22-1.867-1.22-.384 0-.495.11-.495.633v1.542c0 .412-.132.656-1.22.656-1.812 0-3.824-1.1-5.247-3.155-2.143-3.045-2.73-5.334-2.73-5.8 0-.247.096-.48.563-.48h1.644c.426 0 .58.192.742.645.811 2.343 2.17 4.396 2.73 4.396.22 0 .317-.1.317-.645V9.733c-.096-1.154-.672-1.248-.672-1.659 0-.192.165-.384.426-.384h2.583c.357 0 .48.192.48.618v3.31c0 .357.165.48.275.48.22 0 .412-.123.824-.535 1.275-1.428 2.184-3.64 2.184-3.64.123-.247.33-.48.755-.48h1.644c.495 0 .605.26.495.605-.206.948-2.197 3.764-2.197 3.764-.192.275-.262.398 0 .755.192.261.811.811 1.22 1.275 1.058 1.154 1.275 1.703 1.275 1.703.11.247-.11.605-.59.605z"/>
+    </svg>
+    Отправить расчет в сообщество ВК
+  </button>
+</div>
+
+<script>
+  // Гарантированная отправка события VKWebAppInit
+  function initVKBridge() {
+    if (typeof vkBridge !== 'undefined') {
+      vkBridge.send('VKWebAppInit').catch(err => console.log('VK Bridge init error:', err));
+    }
+  }
+
+  // Вызываем сразу и после загрузки DOM
+  initVKBridge();
+  document.addEventListener('DOMContentLoaded', initVKBridge);
+
+  // Ссылки на элементы
+  const typeSelect = document.getElementById('vk-furniture-type');
+  const sizeRange = document.getElementById('vk-size-range');
+  const sizeVal = document.getElementById('vk-size-val');
+  const heightRange = document.getElementById('vk-height-range');
+  const heightVal = document.getElementById('vk-height-val');
+  const depthRange = document.getElementById('vk-depth-range');
+  const depthVal = document.getElementById('vk-depth-val');
+  const fitRadios = document.getElementsByName('vk-fit');
+  const detailsToggle = document.getElementById('vk-toggle-btn');
+  const detailsBox = document.getElementById('vk-details');
+
+  // Переключение видимости деталей
+  detailsToggle.addEventListener('click', () => {
+    if (detailsBox.style.display === 'block') {
+      detailsBox.style.display = 'none';
+      detailsToggle.innerText = 'Показать честную детализацию ▼';
+    } else {
+      detailsBox.style.display = 'block';
+      detailsToggle.innerText = 'Скрыть детализацию ▲';
+    }
+  });
+
+  // Обновление подсветки радио-кнопок
+  fitRadios.forEach(radio => {
+    radio.addEventListener('change', (e) => {
+      document.querySelectorAll('.radio-btn').forEach(btn => btn.classList.remove('active'));
+      e.target.closest('.radio-btn').classList.add('active');
+      calculateVK();
+    });
+  });
+
+  typeSelect.addEventListener('change', calculateVK);
+  
+  [sizeRange, heightRange, depthRange].forEach(input => {
+    input.addEventListener('input', () => {
+      sizeVal.innerText = parseFloat(sizeRange.value).toFixed(2) + ' м';
+      heightVal.innerText = parseFloat(heightRange.value).toFixed(2) + ' м';
+      depthVal.innerText = parseFloat(depthRange.value).toFixed(2) + ' м';
+      calculateVK();
+    });
+  });
+
+  let currentCalcResult = {};
+
+  function calculateVK() {
+    const basePrice = parseFloat(typeSelect.value);
+    const size = parseFloat(sizeRange.value);
+    const height = parseFloat(heightRange.value);
+    const depth = parseFloat(depthRange.value);
+    let fitMult = 1.0;
+    
+    fitRadios.forEach(r => {
+      if (r.checked) fitMult = parseFloat(r.value);
+    });
+
+    const sizeFactor = (size / 3.0) * (height / 2.4) * (depth / 0.60);
+    const sp = Math.round(basePrice * sizeFactor * fitMult);
+    const mng = Math.round(sp * 0.03);
+    const des = Math.round(sp * 0.10);
+    const cnstr = Math.round(sp * 0.10);
+    const mnt = Math.round(sp * 0.10);
+    const srv = Math.round(sp * 0.10);
+    
+    const subtotal = sp + mng + des + cnstr + mnt + srv;
+    const tax = Math.round(subtotal * 0.06);
+    const total = subtotal + tax;
+
+    document.getElementById('vk-sp').innerText = sp.toLocaleString('ru-RU') + ' ₽';
+    document.getElementById('vk-mng').innerText = mng.toLocaleString('ru-RU') + ' ₽';
+    document.getElementById('vk-des').innerText = des.toLocaleString('ru-RU') + ' ₽';
+    document.getElementById('vk-cnstr').innerText = cnstr.toLocaleString('ru-RU') + ' ₽';
+    document.getElementById('vk-mnt').innerText = mnt.toLocaleString('ru-RU') + ' ₽';
+    document.getElementById('vk-srv').innerText = srv.toLocaleString('ru-RU') + ' ₽';
+    document.getElementById('vk-tax').innerText = tax.toLocaleString('ru-RU') + ' ₽';
+    document.getElementById('vk-total-price').innerText = total.toLocaleString('ru-RU') + ' ₽';
+
+    const typeName = typeSelect.options[typeSelect.selectedIndex].getAttribute('data-name');
+    let fitName = 'Базовый';
+    fitRadios.forEach(r => {
+      if (r.checked) fitName = r.getAttribute('data-name');
+    });
+
+    currentCalcResult = {
+      typeName,
+      size: size.toFixed(2),
+      height: height.toFixed(2),
+      depth: depth.toFixed(2),
+      fitName,
+      total: total.toLocaleString('ru-RU'),
+      sp: sp.toLocaleString('ru-RU')
+    };
+  }
+
+  function sendToVKGroup() {
+    const GROUP_ID = '240466507'; 
+
+    const messageText = `Здравствуйте! Я рассчитал стоимость в калькуляторе ВК ClearPrice:%0A%0A` +
+      `📌 Мебель: ${currentCalcResult.typeName}%0A` +
+      `📐 Габариты (Д×В×Г): ${currentCalcResult.size}м × ${currentCalcResult.height}м × ${currentCalcResult.depth}м%0A` +
+      `🛠 Фурнитура: ${currentCalcResult.fitName}%0A` +
+      `💰 Итоговая смета: ${currentCalcResult.total} ₽ (Производство: ${currentCalcResult.sp} ₽)%0A%0A` +
+      `Хочу уточнить детали и заказать замер!`;
+
+    if (typeof vkBridge !== 'undefined' && vkBridge.supports('VKWebAppOpenMessagesFromGroup')) {
+      vkBridge.send('VKWebAppOpenMessagesFromGroup', {
+        group_id: parseInt(GROUP_ID),
+        message: decodeURIComponent(messageText)
+      }).catch(() => {
+        window.open(`https://vk.com/im?sel=-${GROUP_ID}&text=${messageText}`, '_blank');
+      });
+    } else {
+      window.open(`https://vk.com/im?sel=-${GROUP_ID}&text=${messageText}`, '_blank');
+    }
+  }
+
+  calculateVK();
+</script>
+
+</body>
+</html>
